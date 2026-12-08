@@ -1,0 +1,55 @@
+name: Career Finder - Job Search
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Test Jooble API
+        env:
+          JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import urllib.request
+          import urllib.error
+
+          key = os.environ.get("JOOBLE_API_KEY")
+
+          if not key:
+              raise SystemExit("API key missing")
+
+          payload = {
+              "keywords": "Projektmanager",
+              "location": "Köln",
+              "page": 1
+          }
+
+          request = urllib.request.Request(
+              "https://jooble.org/api/" + key,
+              data=json.dumps(payload).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
+
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f"API error: HTTP {error.code}")
+          except Exception:
+              raise SystemExit("Connection failed")
+
+          jobs = result.get("jobs", [])
+          print("Jooble API connection successful")
+          print("Jobs returned:", len(jobs))
+          print("Total matches:", result.get("totalCount", "unknown"))
+          PY
