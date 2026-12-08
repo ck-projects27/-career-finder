@@ -22,7 +22,7 @@ jobs:
           import urllib.request
           import urllib.error
 
-          key = os.environ.get("JOOBLE_API_KEY")
+          key = os.environ.get("JOOBLE_API_KEY", "").strip()
 
           if not key:
               raise SystemExit("API key missing")
@@ -34,9 +34,13 @@ jobs:
           }
 
           request = urllib.request.Request(
-              "https://jooble.org/api/" + key,
-              data=json.dumps(payload).encode(),
-              headers={"Content-Type": "application/json"},
+              "https://de.jooble.org/api/" + key,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json",
+                  "Accept": "application/json",
+                  "User-Agent": "CareerFinder/1.0"
+              },
               method="POST"
           )
 
@@ -45,10 +49,11 @@ jobs:
                   result = json.load(response)
           except urllib.error.HTTPError as error:
               raise SystemExit(f"API error: HTTP {error.code}")
-          except Exception:
-              raise SystemExit("Connection failed")
+          except Exception as error:
+              raise SystemExit(f"Connection failed: {type(error).__name__}")
 
           jobs = result.get("jobs", [])
+
           print("Jooble API connection successful")
           print("Jobs returned:", len(jobs))
           print("Total matches:", result.get("totalCount", "unknown"))
